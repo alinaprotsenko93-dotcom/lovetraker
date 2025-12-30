@@ -1,0 +1,788 @@
+// Модульный build.gradle (app)
+plugins {
+    id 'com.android.application'
+    id 'kotlin-android'
+    id 'kotlin-kapt'
+}
+
+android {
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.lovetraker"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.0"
+    implementation 'androidx.core:core-ktx:1.11.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.1'
+    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.6.1'
+    implementation 'androidx.room:room-runtime:2.6.1'
+    kapt 'androidx.room:room-compiler:2.6.1'
+    implementation 'androidx.room:room-ktx:2.6.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.1'
+}
+```
+
+
+```xml name=app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="com.example.lovetraker"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:allowBackup="true"
+        android:label="LoveTraker"
+        android:theme="@style/Theme.LoveTraker">
+        <activity android:name=".ui.CalendarActivity" />
+        <activity android:name=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".widget.LoveWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+    </application>
+
+</manifest>
+```
+
+
+```xml name=app/src/main/res/values/colors.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="romantic_red">#C62828</color>
+    <color name="romantic_light">#FFCDD2</color>
+    <color name="romantic_dark">#8E0000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="ice_blue">#E0F7FA</color>
+</resources>
+```
+
+
+```xml name=app/src/main/res/values/themes.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LoveTraker" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/romantic_red</item>
+        <item name="colorPrimaryVariant">@color/romantic_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/romantic_light</item>
+    </style>
+</resources>
+```
+
+
+```xml name=app/src/main/res/layout/activity_main.xml
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.MainActivity"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvStreak"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Серия: 0 дней"
+        android:textSize="20sp"
+        android:textColor="@color/romantic_dark"
+        android:textStyle="bold"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:layout_marginBottom="8dp"
+        android:fontFamily="sans-serif-medium"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/tvKisses"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Поцелуйчики: 0"
+        android:textSize="18sp"
+        android:textColor="@color/romantic_red"
+        app:layout_constraintTop_toBottomOf="@id/tvStreak"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+    <Button
+        android:id="@+id/btnMarkYes"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Да — был день (+ огонек +10)"
+        android:backgroundTint="@color/romantic_red"
+        android:textColor="@color/white"
+        app:layout_constraintTop_toBottomOf="@id/tvKisses"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="16dp"/>
+
+    <Button
+        android:id="@+id/btnMarkExperiment"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Был эксперимент (+50)"
+        android:backgroundTint="@color/romantic_light"
+        app:layout_constraintTop_toBottomOf="@id/btnMarkYes"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="8dp"/>
+
+    <Button
+        android:id="@+id/btnPleasure"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Было приятно (+50)"
+        android:backgroundTint="@color/romantic_light"
+        app:layout_constraintTop_toBottomOf="@id/btnMarkExperiment"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="8dp"/>
+
+    <EditText
+        android:id="@+id/etComment"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:hint="Комментарий (приятно, короткая нотка...)"
+        app:layout_constraintTop_toBottomOf="@id/btnPleasure"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="12dp"/>
+
+    <Button
+        android:id="@+id/btnSave"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Сохранить запись"
+        android:backgroundTint="@color/romantic_red"
+        android:textColor="@color/white"
+        app:layout_constraintTop_toBottomOf="@id/etComment"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="12dp"/>
+
+    <Button
+        android:id="@+id/btnCalendar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Календарь"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+
+```xml name=app/src/main/res/layout/widget_layout.xml
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:background="@color/romantic_red"
+    android:padding="8dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        android:id="@+id/widget_streak"
+        android:text="Серия: 0"
+        android:textSize="18sp"
+        android:textColor="@color/white"
+        android:layout_alignParentStart="true"/>
+
+    <TextView
+        android:id="@+id/widget_kisses"
+        android:text="Поцелуйчики: 0"
+        android:textSize="14sp"
+        android:textColor="@color/white"
+        android:layout_below="@id/widget_streak"
+        android:layout_marginTop="4dp"/>
+</RelativeLayout>
+```
+
+
+```xml name=app/src/main/res/xml/widget_info.xml
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="72dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_layout"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen">
+</appwidget-provider>
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/model/DayEntry.kt
+package com.example.lovetraker.model
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.time.LocalDate
+
+@Entity(tableName = "day_entries")
+data class DayEntry(
+    @PrimaryKey val dateIso: String, // yyyy-MM-dd
+    val partnerA: String = "A", // optional names
+    val partnerB: String = "B",
+    val hadIntimacy: Boolean = false,
+    val experiment: Boolean = false,
+    val pleasure: Boolean = false,
+    val comment: String? = null,
+    val skippedBy: String? = null, // partner id if missed due to one partner
+    val romanticTask: String? = null,
+    val taskCompleted: Boolean = false,
+    val freezeUsed: Boolean = false // whether this day consumed a freeze
+)
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/model/Partner.kt
+package com.example.lovetraker.model
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "partners")
+data class Partner(
+    @PrimaryKey val id: String,
+    val name: String,
+    val freeFreezes: Int = 0,
+    val kisses: Int = 0,
+    val currentStreak: Int = 0,
+    val freezesCount: Int = 0 // total freezes (лед) used in current stats window
+)
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/db/DayEntryDao.kt
+package com.example.lovetraker.db
+
+import androidx.lifecycle.LiveData
+import androidx.room.*
+import com.example.lovetraker.model.DayEntry
+
+@Dao
+interface DayEntryDao {
+    @Query("SELECT * FROM day_entries ORDER BY dateIso DESC")
+    fun getAll(): LiveData<List<DayEntry>>
+
+    @Query("SELECT * FROM day_entries WHERE dateIso = :dateIso LIMIT 1")
+    suspend fun getByDate(dateIso: String): DayEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entry: DayEntry)
+
+    @Delete
+    suspend fun delete(entry: DayEntry)
+
+    @Query("DELETE FROM day_entries")
+    suspend fun clearAll()
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/db/AppDatabase.kt
+package com.example.lovetraker.db
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.example.lovetraker.model.DayEntry
+import com.example.lovetraker.model.Partner
+
+@Database(entities = [DayEntry::class, Partner::class], version = 1)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun dayEntryDao(): DayEntryDao
+    abstract fun partnerDao(): PartnerDao
+
+    companion object {
+        @Volatile private var INSTANCE: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: build(context).also { INSTANCE = it }
+            }
+
+        private fun build(context: Context) =
+            Room.databaseBuilder(context, AppDatabase::class.java, "love.db")
+                .fallbackToDestructiveMigration()
+                .build()
+    }
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/db/PartnerDao.kt
+package com.example.lovetraker.db
+
+import androidx.room.*
+import com.example.lovetraker.model.Partner
+
+@Dao
+interface PartnerDao {
+    @Query("SELECT * FROM partners WHERE id = :id LIMIT 1")
+    suspend fun get(id: String): Partner?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(p: Partner)
+
+    @Update
+    suspend fun update(p: Partner)
+
+    @Query("DELETE FROM partners")
+    suspend fun clearAll()
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/repo/Repository.kt
+package com.example.lovetraker.repo
+
+import androidx.lifecycle.LiveData
+import com.example.lovetraker.db.DayEntryDao
+import com.example.lovetraker.db.PartnerDao
+import com.example.lovetraker.model.DayEntry
+import com.example.lovetraker.model.Partner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+class Repository(
+    private val dayDao: DayEntryDao,
+    private val partnerDao: PartnerDao
+) {
+    private val fmt = DateTimeFormatter.ISO_LOCAL_DATE
+
+    fun allEntries(): LiveData<List<DayEntry>> = dayDao.getAll()
+
+    suspend fun getEntry(date: LocalDate): DayEntry? =
+        withContext(Dispatchers.IO) { dayDao.getByDate(date.format(fmt)) }
+
+    suspend fun saveEntry(entry: DayEntry) = withContext(Dispatchers.IO) {
+        dayDao.insert(entry)
+    }
+
+    suspend fun getPartner(id: String): Partner? = withContext(Dispatchers.IO) {
+        partnerDao.get(id)
+    }
+
+    suspend fun upsertPartner(partner: Partner) = withContext(Dispatchers.IO) {
+        partnerDao.insert(partner)
+    }
+
+    suspend fun clearAll() = withContext(Dispatchers.IO) {
+        dayDao.clearAll()
+        partnerDao.clearAll()
+    }
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/ui/MainViewModel.kt
+package com.example.lovetraker.ui
+
+import androidx.lifecycle.*
+import com.example.lovetraker.db.AppDatabase
+import com.example.lovetraker.model.DayEntry
+import com.example.lovetraker.model.Partner
+import com.example.lovetraker.repo.Repository
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+class MainViewModel(private val repo: Repository) : ViewModel() {
+    val allEntries = repo.allEntries()
+
+    private val fmt = DateTimeFormatter.ISO_LOCAL_DATE
+
+    // business rules:
+    // - each marked day hadIntimacy -> +10 kisses + streak +1 (огонек)
+    // - experiment -> +50
+    // - pleasure -> +50
+    // - if partner proposes task and other completes -> +10 kisses and +1 free freeze
+    // - missing day -> ice (freeze). After 3 freezes overall -> stats reset (clears DB)
+    // - freeFreezes can be consumed to skip a day without penalty
+
+    suspend fun ensureDefaultPartners() {
+        val a = repo.getPartner("A")
+        val b = repo.getPartner("B")
+        if (a == null) repo.upsertPartner(Partner(id = "A", name = "Я"))
+        if (b == null) repo.upsertPartner(Partner(id = "B", name = "Партнёр"))
+    }
+
+    fun markDay(
+        date: LocalDate,
+        actorId: String,
+        hadIntimacy: Boolean,
+        experiment: Boolean,
+        pleasure: Boolean,
+        comment: String?,
+        skippedBy: String?, // if this day marked as missed and someone is to blame
+        romanticTask: String?,
+        taskCompleted: Boolean
+    ) = viewModelScope.launch {
+        val dateIso = date.format(fmt)
+        val prev = repo.getEntry(date)
+        val entry = DayEntry(
+            dateIso = dateIso,
+            hadIntimacy = hadIntimacy,
+            experiment = experiment,
+            pleasure = pleasure,
+            comment = comment,
+            skippedBy = skippedBy,
+            romanticTask = romanticTask,
+            taskCompleted = taskCompleted,
+            freezeUsed = false
+        )
+        repo.saveEntry(entry)
+
+        // update partner stats simply: both share points for now
+        val a = repo.getPartner("A") ?: Partner("A", "Я")
+        val b = repo.getPartner("B") ?: Partner("B", "Партнёр")
+        var kissesToAdd = 0
+        if (hadIntimacy) {
+            kissesToAdd += 10
+            a.currentStreak += 1
+            b.currentStreak += 1
+        } else {
+            // if no intimacy and not using free freeze -> add freeze
+            if (skippedBy != null) {
+                // skip due to someone; partner can propose task later
+                a.freeFreezes = a.freeFreezes
+            }
+        }
+        if (experiment) kissesToAdd += 50
+        if (pleasure) kissesToAdd += 50
+        if (taskCompleted) {
+            kissesToAdd += 10
+            // award a free freeze to the pair: add to both to keep it simple
+            a.freeFreezes += 1
+            b.freeFreezes += 1
+        }
+
+        a.kisses += kissesToAdd
+        b.kisses += kissesToAdd
+
+        // if skipped and no free freeze used, increase freezesCount
+        if (!hadIntimacy && skippedBy != null && a.freeFreezes <= 0 && b.freeFreezes <= 0) {
+            // simple approach: increment pair freeze counter in both
+            a.freezesCount += 1
+            b.freezesCount += 1
+        }
+
+        // Reset logic: if freezesCount >= 3 -> clear history and reset stats
+        if (a.freezesCount >= 3 || b.freezesCount >= 3) {
+            repo.clearAll()
+            // re-create default partners
+            repo.upsertPartner(Partner(id="A", name="Я"))
+            repo.upsertPartner(Partner(id="B", name="Партнёр"))
+        } else {
+            repo.upsertPartner(a)
+            repo.upsertPartner(b)
+        }
+    }
+}
+
+class MainViewModelFactory(private val db: AppDatabase) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        val repo = Repository(db.dayEntryDao(), db.partnerDao())
+        @Suppress("UNCHECKED_CAST")
+        return MainViewModel(repo) as T
+    }
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/ui/MainActivity.kt
+package com.example.lovetraker.ui
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import com.example.lovetraker.db.AppDatabase
+import com.example.lovetraker.databinding.ActivityMainBinding
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private val vm: MainViewModel by viewModels {
+        val db = AppDatabase.getInstance(applicationContext)
+        MainViewModelFactory(db)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        // initialize partners
+        CoroutineScope(Dispatchers.IO).launch { vm.ensureDefaultPartners() }
+
+        binding.btnCalendar.setOnClickListener {
+            startActivity(Intent(this, CalendarActivity::class.java))
+        }
+
+        binding.btnMarkYes.setOnClickListener {
+            performMark(had = true, experiment = false, pleasure = false)
+        }
+        binding.btnMarkExperiment.setOnClickListener {
+            performMark(had = true, experiment = true, pleasure = false)
+        }
+        binding.btnPleasure.setOnClickListener {
+            performMark(had = true, experiment = false, pleasure = true)
+        }
+        binding.btnSave.setOnClickListener {
+            // if user wants to save comment only or modify
+            performMark(had = false, experiment = false, pleasure = false)
+        }
+    }
+
+    private fun performMark(had: Boolean, experiment: Boolean, pleasure: Boolean) {
+        val comment = binding.etComment.text?.toString()
+        val today = LocalDate.now()
+        // actorId is simplified to "A" for this demo
+        val actorId = "A"
+        CoroutineScope(Dispatchers.IO).launch {
+            vm.markDay(
+                date = today,
+                actorId = actorId,
+                hadIntimacy = had,
+                experiment = experiment,
+                pleasure = pleasure,
+                comment = if (comment.isNullOrBlank()) null else comment,
+                skippedBy = if (!had) "A" else null,
+                romanticTask = null,
+                taskCompleted = false
+            )
+            // For simplicity, update UI on main thread by reloading partner data could be implemented.
+        }
+        // optimistic UI
+        binding.etComment.setText("")
+    }
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/ui/CalendarActivity.kt
+package com.example.lovetraker.ui
+
+import android.os.Bundle
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.lovetraker.db.AppDatabase
+import com.example.lovetraker.databinding.ActivityCalendarBinding
+import com.example.lovetraker.ui.adapter.DayAdapter
+
+class CalendarActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityCalendarBinding
+    private val vm: MainViewModel by viewModels {
+        val db = AppDatabase.getInstance(applicationContext)
+        MainViewModelFactory(db)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityCalendarBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        binding.recycler.layoutManager = LinearLayoutManager(this)
+        val adapter = DayAdapter()
+        binding.recycler.adapter = adapter
+
+        vm.allEntries.observe(this) { list ->
+            adapter.submitList(list)
+        }
+    }
+}
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/ui/adapter/DayAdapter.kt
+package com.example.lovetraker.ui.adapter
+
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.example.lovetraker.databinding.ItemDayBinding
+import com.example.lovetraker.model.DayEntry
+
+class DayAdapter : ListAdapter<DayEntry, DayAdapter.VH>(DIFF) {
+    companion object {
+        val DIFF = object : DiffUtil.ItemCallback<DayEntry>() {
+            override fun areItemsTheSame(oldItem: DayEntry, newItem: DayEntry) = oldItem.dateIso == newItem.dateIso
+            override fun areContentsTheSame(oldItem: DayEntry, newItem: DayEntry) = oldItem == newItem
+        }
+    }
+
+    inner class VH(val binding: ItemDayBinding) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(item: DayEntry) {
+            binding.tvDate.text = item.dateIso
+            val status = when {
+                item.hadIntimacy -> "Тёплый день"
+                item.romanticTask != null && item.taskCompleted -> "Задание выполнено"
+                item.skippedBy != null -> "Пропуск: лед"
+                else -> "Пусто"
+            }
+            binding.tvStatus.text = status
+            binding.tvComment.text = item.comment ?: ""
+        }
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val binding = ItemDayBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return VH(binding)
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.bind(getItem(position))
+    }
+}
+```
+
+
+```xml name=app/src/main/res/layout/item_day.xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:padding="8dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <TextView android:id="@+id/tvDate" android:text="2025-01-01" android:textStyle="bold"/>
+    <TextView android:id="@+id/tvStatus" android:text="Статус"/>
+    <TextView android:id="@+id/tvComment" android:text="Комментарий" android:textColor="#555"/>
+</LinearLayout>
+```
+
+
+```kotlin name=app/src/main/java/com/example/lovetraker/widget/LoveWidgetProvider.kt
+package com.example.lovetraker.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import com.example.lovetraker.R
+import com.example.lovetraker.db.AppDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class LoveWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        updateAllWidgets(context)
+    }
+
+    companion object {
+        fun updateAllWidgets(context: Context) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val thisWidget = ComponentName(context, LoveWidgetProvider::class.java)
+            val ids = appWidgetManager.getAppWidgetIds(thisWidget)
+            if (ids.isEmpty()) return
+
+            // Load data from DB asynchronously and update views
+            CoroutineScope(Dispatchers.IO).launch {
+                val db = AppDatabase.getInstance(context)
+                val partnerDao = db.partnerDao()
+                val a = partnerDao.get("A")
+                val b = partnerDao.get("B")
+                val streak = listOfNotNull(a, b).maxOfOrNull { it.currentStreak } ?: 0
+                val kisses = (a?.kisses ?: 0) + (b?.kisses ?: 0)
+
+                for (id in ids) {
+                    val views = RemoteViews(context.packageName, R.layout.widget_layout)
+                    views.setTextViewText(R.id.widget_streak, "Серия: $streak")
+                    views.setTextViewText(R.id.widget_kisses, "Поцелуйчики: $kisses")
+                    // open app on click
+                    val intent = Intent(context, context.packageManager.getLaunchIntentForPackage(context.packageName))
+                    val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+                    views.setOnClickPendingIntent(R.id.widget_streak, pending)
+                    views.setOnClickPendingIntent(R.id.widget_kisses, pending)
+                    AppWidgetManager.getInstance(context).updateAppWidget(id, views)
+                }
+            }
+        }
+    }
+}
+```
+
+````markdown name=README.md
+````markdown
+# LoveTraker — прототип приложения для пар
+
+Описание
+- Приложение помогает парам отмечать дни физической близости для поддержания гармонии.
+- Каждый день можно отметить: был ли тёплый/романтический день (да/нет), был ли эксперимент (+50), получено ли удовольствие (+50).
+- За обычный день: +10 поцелуйчиков и +1 к серии (streak).
+- Если один из партнёров пропустил день по своей вине, второй может предложить романтическое задание.
+  - За выполнение задания: +10 поцелуйчиков и +1 бесплатную заморозку (free freeze) — позволяет пропустить 1 день без штрафа.
+- Если человек не отметил день или не зашёл — появляется лед (заморозка). После 3 заморозок статистика пары теряется (сброс).
+- Виджет отображает текущую серию и сумму поцелуйчиков.
+
+Технически
+- Kotlin + Android (Room, ViewModel, LiveData).
+- Упрощённая логика начислений в MainViewModel.
+- Виджет обновляется при onUpdate и считывает базу.
+
+Как собрать
+1. Откройте проект в Android Studio.
+2. Убедитесь, что настройки SDK соответствуют compileSdk 34.
+3. Соберите и запустите на устройстве или эмуляторе.
+
+Дальнейшие улучшения (рекомендации)
+- Расширить UI: анимации огоньков, иконки, красные романтичные темы.
+- Детальная авторизация партнёров и синхронизация через облако.
+- Более тонкая логика заморозок (индивидуальные free-freezes, дата активации).
+- Push‑уведомления и ежедневные напоминания.
+- Графики статистики, export/import.
+
+Примечание о содержании
+- Приложение ориентировано на доверительные взаимоотношения взрослых людей. Никаких графических или пошлых описаний нет.
+
+````markdown
